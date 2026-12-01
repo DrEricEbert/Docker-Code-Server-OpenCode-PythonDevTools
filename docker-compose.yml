@@ -1,0 +1,38 @@
+# Starte den Container: sudo docker compose up -d --build
+# Stoppe den Container: sudo docker compose down
+# Schau in die Logs, um zu sehen, ob die Installation läuft:
+# sudo docker logs -f code-server
+# Sobald dort steht [services.d] done., öffne http://localhost:8443.
+# Öffne das Terminal in VS Code. Da das Skript von opencode.ai den Befehl
+# meist nach /usr/local/bin legt, sollte er nun ohne sudo verfügbar sein.
+#
+# WICHTIG: --build nicht vergessen! Die Init-Skripte (install-*.sh) stecken im
+# Image (siehe Dockerfile) und werden nicht mehr gemountet - linuxserver.io
+# verlangt, dass /custom-cont-init.d root gehört und für andere nicht
+# schreibbar ist. Nach einer Skriptänderung also immer:
+#   sudo docker compose up -d --build
+# Aufräumen: docker stop imageid und  docker system prune -a --volumes
+# Install OpenCode in Terminal: curl -fsSL https://opencode.ai/install | bash
+
+services:
+  code-server:
+    # Eigener Tag, damit "docker compose pull" das gebaute Image nicht durch das
+    # reine Upstream-Image überschreibt (die Init-Skripte gingen dabei verloren).
+    image: opencode-code-server:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+    #user: root
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Europe/Berlin
+      - PASSWORD=password # Ändere das Passwort hier!
+      # Arbeitsordner - muss zum Mount unten passen.
+      - DEFAULT_WORKSPACE=/home/coder/project
+    volumes:
+      - /home/user/docker/opencode/config:/config  # Ändere USER hier!
+      - /home/user/docker/opencode/projects:/home/coder/project  # Hier wird dein lokaler Ordner "projekte" eingebunden. Ändere USER hier!
+    ports:
+      - "0.0.0.0:8443:8443"
+    restart: unless-stopped
